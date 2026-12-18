@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gym Tracker Pro - PWA</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <meta name="theme-color" content="#0f1115">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f1115;
+            --bg-card: #171b22;
+            --bg-elevated: #1f252f;
+            --border-subtle: #2a313d;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-blue: #38bdf8;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            margin: 0;
+            padding-bottom: 84px;
+            overflow-x: hidden;
+        }
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            color: #ffffff;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+        }
+        .btn-primary:active { transform: scale(0.97); }
+        .btn-secondary {
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        .nav-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(15, 17, 21, 0.94);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-subtle);
+            z-index: 50;
+            padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+        }
+        .nav-btn {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            padding: 6px 4px;
+            border-radius: 10px;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+        .nav-btn.active {
+            color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.1);
+        }
+        .set-pill {
+            min-width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+        .set-pill.active {
+            border-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.18);
+            color: #e0f2fe;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+        }
+        .set-pill.done {
+            border-color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+        }
+        .stepper-box {
+            display: flex;
+            align-items: center;
+            background: var(--bg-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 38px;
+        }
+        .stepper-btn {
+            width: 32px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            background: var(--bg-elevated);
+            user-select: none;
+        }
+        .stepper-btn:active { background: #2c3544; }
+        .stepper-input {
+            width: 100%;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            text-align: center;
+            font-size: 14px;
+            font-weight: 700;
+            outline: none;
+            padding: 0 2px;
+        }
+        .rir-pill {
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 8px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+        .rir-pill.active {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: var(--accent-amber);
+            color: #fcd34d;
+        }
+        .range-btn {
+            flex: 1;
+            padding: 7px 6px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        .range-btn.active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: var(--accent-blue);
+            color: #e0f2fe;
+        }
+        .metric-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .metric-tab {
+            flex: 1;
+            padding: 8px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .metric-tab.active {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: var(--accent-green);
+            color: #6ee7b7;
+        }
+        .kpi-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .kpi-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+        }
+        .kpi-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+        .kpi-sub {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-top: 2px;
+        }
+        .chart-box {
+            width: 100%;
+            height: 185px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .toast {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1f2937;
+            border: 1px solid var(--accent-blue);
+            color: #f9fafb;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 100;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Listo</div>
+
+    <!-- Modal interno (reemplaza window.prompt para funcionar en PWA y Vista Previa) -->
+    <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="card w-full max-w-sm p-4 space-y-3 shadow-2xl">
+            <h3 id="app-modal-title" class="text-sm font-extrabold text-white">Nuevo</h3>
+            <input id="app-modal-input" type="text" class="w-full bg-[#0f1115] border border-[#2a313d] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" placeholder="Escribí un nombre...">
+            <div class="flex gap-2 justify-end">
+                <button type="button" onclick="closeAppModal()" class="btn-secondary px-3.5 py-2 text-xs">Cancelar</button>
+                <button type="button" id="app-modal-confirm" onclick="confirmAppModal()" class="btn-primary px-4 py-2 text-xs">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-[#0f1115]/95 backdrop-blur border-b border-[#2a313d] px-4 py-3 flex items-center justify-between">
+        <div>
+            <h1 class="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                Gym Tracker Pro
+            </h1>
+            <p id="header-subtitle" class="text-[11px] text-gray-400 font-medium">Sobrecarga progresiva &amp; Bloques</p>
+        </div>
+        <div id="rest-timer-badge" class="hidden items-center gap-2 bg-[#1f252f] border border-sky-500/40 px-3 py-1.5 rounded-full text-xs font-bold text-sky-300">
+            <span>⏱ <span id="rest-timer-val">60</span>s</span>
+            <button type="button" onclick="stopRestTimer()" class="text-gray-400 hover:text-white ml-1">✕</button>
+        </div>
+    </header>
+
+    <main class="max-w-lg mx-auto px-3 pt-4 space-y-4">
+
+        <!-- VIEW 1: INICIO -->
+        <section id="view-home" class="space-y-4">
+            <div class="card p-5 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center mx-auto text-2xl">🏋️</div>
+                <h2 class="text-lg font-extrabold text-white">¿Cómo querés arrancar hoy?</h2>
+                <p class="text-xs text-gray-400 leading-relaxed">Elegí si querés pegar una rutina nueva separada por bloques o entrar directo al tracker para cargar tus series.</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+                <button type="button" onclick="openRoutineEditor()" class="card p-4 text-left flex items-center justify-between hover:border-sky-500/50 transition">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center text-xl">📝</div>
+                        <div>
+                            <div class="text-sm font-bold text-white">Escriba su rutina aquí</div>
+                            <div class="text-[11px] text-gray-400">Pegala por bloques (ej. 3x15 seg, 3x10 90kg)</div>
+                        </div>
+                    </div>
+                    <span class="text-gray-500 text-lg">›</span>
+                </button>
+
+                <button type="button" onclick="switchView('tracker')" class="card p-4 text-left flex items-center justify-between hover:border-emerald-500/50 transition">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl">⚡</div>
+                        <div>
+                            <div class="text-sm font-bold text-white">Ir al Tracker / Mis Bloques</div>
+                            <div class="text-[11px] text-gray-400">Registrá peso, tiempo, reps y RIR</div>
+                        </div>
+                    </div>
+                    <span class="text-gray-500 text-lg">›</span>
+                </button>
+
+                <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden btn-primary w-full py-3 text-xs flex items-center justify-center gap-2">
+                    <span>📲</span>
+                    <span>Instalar App en el celular</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 3: PROGRESO -->
+        <section id="view-progress" class="hidden space-y-3">
+            <div class="card p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-white">Progreso por Ejercicio</h2>
+                    <div class="flex items-center gap-2">
+                        <span id="progress-mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">Peso / 1RM</span>
+                        <button type="button" onclick="clearProgressHistory()" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 hover:bg-red-500/25">🗑 Borrar historial</button>
+                    </div>
+                </div>
+
+                <!-- Selector de ejercicio -->
+                <div>
+                    <label for="progress-exercise-select" class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Ejercicio</label>
+                    <select id="progress-exercise-select" onchange="renderProgressChart()" class="w-full bg-[#0f1115] border border-[#2a313d] rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-sky-500"></select>
+                </div>
+
+                <!-- Filtros rápidos de rango -->
+                <div class="flex gap-1.5">
+                    <button type="button" id="range-7d" class="range-btn" onclick="setProgressRange('7d')">Semana</button>
+                    <button type="button" id="range-30d" class="range-btn active" onclick="setProgressRange('30d')">Mes</button>
+                    <button type="button" id="range-365d" class="range-btn" onclick="setProgressRange('365d')">Año</button>
+                    <button type="button" id="range-all" class="range-btn" onclick="setProgressRange('all')">Todo</button>
+                </div>
+
+                <!-- Rango de fechas personalizado -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="progress-from" class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Desde</label>
+                        <input type="date" id="progress-from" onchange="onCustomDateChange()" class="w-full bg-[#0f1115] border border-[#2a313d] rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-sky-500">
+                    </div>
+                    <div>
+                        <label for="progress-to" class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Hasta</label>
+                        <input type="date" id="progress-to" onchange="onCustomDateChange()" class="w-full bg-[#0f1115] border border-[#2a313d] rounded-xl px-2.5 py-2 text-xs text-white outline-none focus:border-sky-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div id="kpi-container" class="grid grid-cols-2 gap-2"></div>
+
+            <!-- Gráfico con 3 tabs: 1RM Est. / Tiempo, Volumen Total, Ambas -->
+            <div class="card p-4">
+                <div class="metric-tabs">
+                    <button type="button" id="metric-tab-primary" class="metric-tab active" onclick="setProgressMetric('primary')">1RM Est. / Tiempo</button>
+                    <button type="button" id="metric-tab-volume" class="metric-tab" onclick="setProgressMetric('volume')">Volumen Total</button>
+                    <button type="button" id="metric-tab-both" class="metric-tab" onclick="setProgressMetric('both')">Ambas</button>
+                </div>
+                <div id="chart-container" class="chart-box"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: IA / MCP -->
+        <section id="view-mcp" class="hidden space-y-3">
+            <div class="card p-4 space-y-2">
+                <h2 class="text-sm font-extrabold text-white">Exportar para IA / Servidor MCP</h2>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Copiá el resumen compacto en Markdown para pegarlo en el chat y analizar tu progresión, o exportá el archivo JSON completo para conectarlo con tu futuro servidor MCP en Python.
+                </p>
+            </div>
+
+            <div class="card p-4 space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="copyMarkdownContext()" class="btn-primary py-2.5 text-xs">Copiar .md para Chat</button>
+                    <button type="button" onclick="downloadMarkdown()" class="btn-secondary py-2.5 text-xs">Descargar .md</button>
+                    <button type="button" onclick="exportJSON()" class="btn-secondary py-2.5 text-xs">Exportar JSON</button>
+                    <label class="btn-secondary py-2.5 text-xs text-center cursor-pointer">
+                        Importar JSON
+                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                </div>
+                <pre id="mcp-preview" class="bg-[#0f1115] border border-[#2a313d] rounded-xl p-3 text-[10px] text-gray-300 overflow-x-auto max-h-60 whitespace-pre-wrap"></pre>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="nav-bar">
+        <div class="max-w-lg mx-auto flex items-center justify-around gap-1">
+            <button type="button" id="nav-home" class="nav-btn active" onclick="switchView('home')">
+                <span class="text-base">🏠</span>
+                <span>Inicio</span>
+            </button>
+            <button type="button" id="nav-tracker" class="nav-btn" onclick="switchView('tracker')">
+                <span class="text-base">🏋️</span>
+                <span>Tracker</span>
+            </button>
+            <button type="button" id="nav-progress" class="nav-btn" onclick="switchView('progress')">
+                <span class="text-base">📈</span>
+                <span>Progreso</span>
+            </button>
+            <button type="button" id="nav-mcp" class="nav-btn" onclick="switchView('mcp')">
+                <span class="text-base">🤖</span>
+                <span>IA / MCP</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        const STORAGE_KEY = 'gym_tracker_pro_v3';
+
+        let restInterval = null;
+        let restSeconds = 60;
+
+        let progressFilter = {
+            range: '30d',
+            from: '',
+            to: '',
+            metric: 'primary' // 'primary' | 'volume' | 'both'
+        };
+
+        function toDateInputValue(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getDefaultState() {
+            return {
+                activeDay: '1',
+                days: {
+                    '1': []
+                },
+                history: []
+            };
+        }
+
+        let state = getDefaultState();
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.days && parsed.history) {
+                        // Migración automática de Día A/B a Día 1/2 si existiera
+                        if (parsed.days.A || parsed.days.B) {
+                            const migratedDays = {};
+                            Object.keys(parsed.days).forEach((k, i) => {
+                                const newKey = k === 'A' ? '1' : (k === 'B' ? '2' : String(i + 1));
+                                migratedDays[newKey] = parsed.days[k];
+                            });
+                            parsed.days = migratedDays;
+                            parsed.activeDay = parsed.activeDay === 'B' ? '2' : '1';
+                        }
+                        state = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Error loading state:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Error saving state:', e);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function switchView(view) {
+            const views = ['home', 'tracker', 'progress', 'mcp'];
+            views.forEach(v => {
+                const section = document.getElementById(`view-${v}`);
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (section) section.classList.toggle('hidden', v !== view);
+                if (navBtn) navBtn.classList.toggle('active', v === view);
+            });
+            if (view === 'tracker') renderTracker();
+            if (view === 'progress') initProgressView();
+            if (view === 'mcp') renderMcpPreview();
+        }
+
+        let modalCallback = null;
+        function openAppModal(title, defaultValue, onConfirm) {
+            const modal = document.getElementById('app-modal');
+            const titleEl = document.getElementById('app-modal-title');
+            const inputEl = document.getElementById('app-modal-input');
+            if (!modal || !titleEl || !inputEl) return;
+            titleEl.textContent = title;
+            inputEl.value = defaultValue || '';
+            modalCallback = onConfirm;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => { inputEl.focus(); inputEl.select(); }, 50);
+        }
+        function closeAppModal() {
+            const modal = document.getElementById('app-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            modalCallback = null;
+        }
+        function confirmAppModal() {
+            const inputEl = document.getElementById('app-modal-input');
+            const val = inputEl ? inputEl.value.trim() : '';
+            const cb = modalCallback;
+            closeAppModal();
+            if (val && typeof cb === 'function') cb(val);
+        }
+
+        function addNewBlock() {
+            openAppModal('Nombre del nuevo bloque', 'Nuevo Bloque', (name) => {
+                if (!state.days[state.activeDay]) state.days[state.activeDay] = [];
+                state.days[state.activeDay].push({
+                    id: 'blk-' + Date.now(),
+                    name,
+                    collapsed: false,
+                    exercises: []
+                });
+                saveState();
+                renderTracker();
+                showToast('Bloque agregado');
+            });
+        }
+        // --- HOME / ROUTINE PARSER POR DÍAS ---
+        function openRoutineEditor() {
+            const card = document.getElementById('routine-editor-card');
+            if (card) card.classList.remove('hidden');
+            const countInput = document.getElementById('routine-days-count');
+            if (countInput) {
+                const existingDays = Object.keys(state.days).length || 2;
+                countInput.value = existingDays;
+            }
+            buildRoutineDayEditors();
+        }
+        function closeRoutineEditor() {
+            const card = document.getElementById('routine-editor-card');
+            if (card) card.classList.add('hidden');
+        }
+        function buildRoutineDayEditors() {
+            const countInput = document.getElementById('routine-days-count');
+            const container = document.getElementById('routine-days-editors');
+            if (!countInput || !container) return;
+            const n = Math.min(7, Math.max(1, parseInt(countInput.value, 10) || 2));
+            countInput.value = n;
+
+            let html = '';
+            for (let i = 1; i <= n; i++) {
+                html += `
+                    <div class="bg-[#0f1115] border border-[#2a313d] rounded-xl p-3 space-y-1.5">
+                        <label class="block text-xs font-extrabold text-sky-300">Día ${i}</label>
+                        <textarea id="routine-day-${i}-text" rows="5" class="w-full bg-[#171b22] border border-[#2a313d] rounded-lg p-2.5 text-xs text-gray-100 outline-none focus:border-sky-500" placeholder="Bloque inicial\n- Puente frontal a 1 brazo 3x15 seg\n\nBloque fuerza\n- Prensa 3x8-12 90kg"></textarea>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+        function loadSampleRoutineText() {
+            const countInput = document.getElementById('routine-days-count');
+            if (countInput) countInput.value = 2;
+            buildRoutineDayEditors();
+            const d1 = document.getElementById('routine-day-1-text');
+            const d2 = document.getElementById('routine-day-2-text');
+            if (d1) d1.value = `Bloque inicial\n- Puente frontal a 1 brazo 3x15 seg\n- Puente gluteo unipodal 3x10\n\nBloque fuerza\n- Prensa 3x8-12 90kg\n- Pecho plano 3x8-12 55kg`;
+            if (d2) d2.value = `Bloque fuerza\n- Peso muerto 3x6-10 70kg\n- Remo 3x8-12 45kg`;
+        }
+
+        function parseBlocksFromText(raw) {
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const blocks = [];
+            let currentBlock = null;
+
+            lines.forEach((line, idx) => {
+                const isExercise = /^[-*•]/.test(line) || /\d+\s*[xX×]\s*\d+/.test(line);
+                if (!isExercise) {
+                    currentBlock = {
+                        id: 'blk-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 1000),
+                        name: line.replace(/:$/, ''),
+                        collapsed: false,
+                        exercises: []
+                    };
+                    blocks.push(currentBlock);
+                } else {
+                    if (!currentBlock) {
+                        currentBlock = { id: 'blk-default-' + Date.now() + '-' + Math.floor(Math.random() * 1000), name: 'Bloque General', collapsed: false, exercises: [] };
+                        blocks.push(currentBlock);
+                    }
+                    const clean = line.replace(/^[-*•]\s*/, '');
+                    const isTime = /\b(seg|s|sec)\b/i.test(clean);
+                    const setsMatch = clean.match(/(\d+)\s*[xX×]\s*(\d+(?:-\d+)?)/);
+                    const weightMatch = clean.match(/(\d+(?:\.\d+)?)\s*kg/i);
+                    const numSets = setsMatch ? Math.min(8, Math.max(1, parseInt(setsMatch[1], 10))) : 3;
+                    const repStr = setsMatch ? setsMatch[2] : (isTime ? '15' : '10');
+                    const baseRep = parseInt(repStr.split('-')[0], 10) || (isTime ? 15 : 10);
+                    const baseKg = weightMatch ? parseFloat(weightMatch[1]) : 0;
+
+                    let exName = clean
+                        .replace(/(\d+)\s*[xX×]\s*(\d+(?:-\d+)?)/g, '')
+                        .replace(/\d+(?:\.\d+)?\s*kg/gi, '')
+                        .replace(/\b(seg|sec)\b/gi, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (!exName) exName = 'Ejercicio';
+
+                    const sets = [];
+                    for (let i = 0; i < numSets; i++) {
+                        sets.push({
+                            reps: isTime ? 1 : baseRep,
+                            weight: baseKg,
+                            time: isTime ? baseRep : 0,
+                            rir: 2,
+                            done: false
+                        });
+                    }
+                    currentBlock.exercises.push({
+                        id: 'ex-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 1000),
+                        name: exName,
+                        mode: isTime ? 'time' : 'weight',
+                        targetSets: numSets,
+                        targetReps: isTime ? `${repStr} seg` : repStr,
+                        stepKg: baseKg >= 60 ? 5 : 2.5,
+                        stepSec: 5,
+                        activeSet: 0,
+                        sets
+                    });
+                }
+            });
+            return blocks;
+        }
+
+        function parseAndSaveAllDaysRoutine() {
+            const countInput = document.getElementById('routine-days-count');
+            const n = countInput ? Math.min(7, Math.max(1, parseInt(countInput.value, 10) || 1)) : 1;
+            const newDays = {};
+            let totalBlocks = 0;
+
+            for (let i = 1; i <= n; i++) {
+                const ta = document.getElementById(`routine-day-${i}-text`);
+                const raw = ta ? ta.value.trim() : '';
+                if (raw) {
+                    const blocks = parseBlocksFromText(raw);
+                    newDays[String(i)] = blocks;
+                    totalBlocks += blocks.length;
+                } else {
+                    newDays[String(i)] = [];
+                }
+            }
+
+            if (totalBlocks === 0) {
+                showToast('Escribí al menos un bloque o ejercicio');
+                return;
+            }
+            state.days = newDays;
+            state.activeDay = '1';
+            saveState();
+            showToast(`Rutina de ${n} día(s) guardada`);
+            switchView('tracker');
+        }
+
+        // --- TRACKER ---
+        function startRestTimer(sec = 60) {
+            stopRestTimer();
+            restSeconds = sec;
+            const badge = document.getElementById('rest-timer-badge');
+            const val = document.getElementById('rest-timer-val');
+            if (badge && val) {
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+                val.textContent = restSeconds;
+            }
+            restInterval = setInterval(() => {
+                restSeconds--;
+                if (val) val.textContent = restSeconds;
+                if (restSeconds <= 0) {
+                    stopRestTimer();
+                    showToast('¡Descanso terminado!');
+                }
+            }, 1000);
+        }
+
+        function stopRestTimer() {
+            if (restInterval) clearInterval(restInterval);
+            restInterval = null;
+            const badge = document.getElementById('rest-timer-badge');
+            if (badge) {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+            }
+        }
+
+        function renderDayTabs() {
+            const container = document.getElementById('day-tabs');
+            if (!container) return;
+            container.innerHTML = Object.keys(state.days).map(day => `
+                <button type="button" onclick="selectDay('${day}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border ${state.activeDay === day ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-[#1f252f] border-[#2a313d] text-gray-400'}">
+                    Día ${day}
+                </button>
+            `).join('');
+        }
+
+        function selectDay(day) {
+            state.activeDay = day;
+            saveState();
+            renderTracker();
+        }
+
+        function toggleBlockCollapse(blkId) {
+            const blk = (state.days[state.activeDay] || []).find(b => b.id === blkId);
+            if (!blk) return;
+            blk.collapsed = !blk.collapsed;
+            saveState();
+            renderTracker();
+        }
+
+        function renameBlock(blkId) {
+            const blk = (state.days[state.activeDay] || []).find(b => b.id === blkId);
+            if (!blk) return;
+            openAppModal('Renombrar bloque', blk.name, (newName) => {
+                blk.name = newName;
+                saveState();
+                renderTracker();
+                showToast('Bloque renombrado');
+            });
+        }
+
+        function deleteBlock(blkId) {
+            const blocks = state.days[state.activeDay] || [];
+            const idx = blocks.findIndex(b => b.id === blkId);
+            if (idx === -1) return;
+            blocks.splice(idx, 1);
+            state.days[state.activeDay] = blocks;
+            saveState();
+            renderTracker();
+            showToast('Bloque eliminado');
+        }
+
+        function renameExercise(blkId, exId) {
+            const ex = findExercise(blkId, exId);
+            if (!ex) return;
+            openAppModal('Renombrar ejercicio', ex.name, (newName) => {
+                ex.name = newName;
+                saveState();
+                renderTracker();
+                showToast('Ejercicio renombrado');
+            });
+        }
+
+        function deleteExercise(blkId, exId) {
+            const blk = (state.days[state.activeDay] || []).find(b => b.id === blkId);
+            if (!blk) return;
+            const idx = blk.exercises.findIndex(e => e.id === exId);
+            if (idx === -1) return;
+            blk.exercises.splice(idx, 1);
+            saveState();
+            renderTracker();
+            showToast('Ejercicio eliminado');
+        }
+
+        function addExerciseToBlock(blkId) {
+            const blk = (state.days[state.activeDay] || []).find(b => b.id === blkId);
+            if (!blk) return;
+            openAppModal('Nombre del ejercicio', '', (name) => {
+                blk.exercises.push({
+                    id: 'ex-' + Date.now(),
+                    name,
+                    mode: 'weight',
+                    targetSets: 3,
+                    targetReps: '8-12',
+                    stepKg: 2.5,
+                    stepSec: 5,
+                    activeSet: 0,
+                    sets: [
+                        { reps: 10, weight: 0, time: 0, rir: 2, done: false },
+                        { reps: 10, weight: 0, time: 0, rir: 2, done: false },
+                        { reps: 10, weight: 0, time: 0, rir: 2, done: false }
+                    ]
+                });
+                saveState();
+                renderTracker();
+                showToast('Ejercicio agregado');
+            });
+        }
+
+        function selectActiveSet(blkId, exId, setIdx) {
+            const ex = findExercise(blkId, exId);
+            if (!ex) return;
+            ex.activeSet = setIdx;
+            renderTracker();
+        }
+
+        function addSetToExercise(blkId, exId) {
+            const ex = findExercise(blkId, exId);
+            if (!ex) return;
+            const last = ex.sets[ex.sets.length - 1] || { reps: 10, weight: 0, time: 15, rir: 2 };
+            ex.sets.push({ reps: last.reps, weight: last.weight, time: last.time, rir: last.rir, done: false });
+            ex.activeSet = ex.sets.length - 1;
+            saveState();
+            renderTracker();
+        }
+
+        function toggleExerciseMode(blkId, exId) {
+            const ex = findExercise(blkId, exId);
+            if (!ex) return;
+            ex.mode = ex.mode === 'time' ? 'weight' : 'time';
+            saveState();
+            renderTracker();
+        }
+
+        function adjustValue(blkId, exId, setIdx, field, delta) {
+            const ex = findExercise(blkId, exId);
+            if (!ex || !ex.sets[setIdx]) return;
+            const cur = parseFloat(ex.sets[setIdx][field]) || 0;
+            const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
+            ex.sets[setIdx][field] = next;
+            saveState();
+            renderTracker();
+        }
+
+        function setInputValue(blkId, exId, setIdx, field, val) {
+            const ex = findExercise(blkId, exId);
+            if (!ex || !ex.sets[setIdx]) return;
+            ex.sets[setIdx][field] = Math.max(0, parseFloat(val) || 0);
+            saveState();
+        }
+
+        function setRir(blkId, exId, setIdx, rirVal) {
+            const ex = findExercise(blkId, exId);
+            if (!ex || !ex.sets[setIdx]) return;
+            ex.sets[setIdx].rir = rirVal;
+            saveState();
+            renderTracker();
+        }
+
+        function toggleSetDone(blkId, exId, setIdx) {
+            const ex = findExercise(blkId, exId);
+            if (!ex || !ex.sets[setIdx]) return;
+            const nowDone = !ex.sets[setIdx].done;
+            ex.sets[setIdx].done = nowDone;
+            if (nowDone) {
+                startRestTimer(60);
+                const nextPending = ex.sets.findIndex((s, i) => i > setIdx && !s.done);
+                if (nextPending !== -1) ex.activeSet = nextPending;
+            }
+            saveState();
+            renderTracker();
+        }
+
+        function findExercise(blkId, exId) {
+            const blk = (state.days[state.activeDay] || []).find(b => b.id === blkId);
+            if (!blk) return null;
+            return blk.exercises.find(e => e.id === exId) || null;
+        }
+
+        function getProgressionBadge(ex) {
+            const doneSets = (ex.sets || []).filter(s => s.done);
+            if (doneSets.length === 0) return '';
+
+            const isTime = ex.mode === 'time';
+            const rangeMatch = String(ex.targetReps || '').match(/(\d+)(?:\s*-\s*(\d+))?/);
+            const minTarget = rangeMatch ? parseInt(rangeMatch[1], 10) : (isTime ? 15 : 8);
+            const maxTarget = rangeMatch && rangeMatch[2] ? parseInt(rangeMatch[2], 10) : minTarget;
+
+            const allDone = doneSets.length === ex.sets.length;
+            const avgRir = doneSets.reduce((acc, s) => acc + (Number(s.rir) || 0), 0) / doneSets.length;
+
+            if (isTime) {
+                const allAtMax = allDone && doneSets.every(s => (Number(s.time) || 0) >= maxTarget);
+                const anyBelowMin = doneSets.some(s => (Number(s.time) || 0) < minTarget);
+                if (allAtMax && avgRir >= 1) {
+                    return `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">↑ Subí +${ex.stepSec || 5} seg la próxima</div>`;
+                }
+                if (anyBelowMin && avgRir === 0) {
+                    return `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">↓ Bajá unos seg y consolidá</div>`;
+                }
+                return `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[10px] font-semibold">→ Mantené o sumá +${ex.stepSec || 5} seg</div>`;
+            }
+
+            const allAtMax = allDone && doneSets.every(s => (Number(s.reps) || 0) >= maxTarget);
+            const anyBelowMin = doneSets.some(s => (Number(s.reps) || 0) < minTarget);
+            const step = ex.stepKg || 2.5;
+
+            if (allAtMax && avgRir >= 1) {
+                return `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">↑ Subí +${step} kg (próxima: buscá ${minTarget} reps)</div>`;
+            }
+            if (anyBelowMin && avgRir <= 0.5) {
+                return `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">↓ Bajá -${step} kg y apuntá a ${minTarget}+ reps</div>`;
+            }
+            if (allDone && !allAtMax) {
+                return `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[10px] font-semibold">→ Mantené peso y sumá reps hacia ${maxTarget}</div>`;
+            }
+            return '';
+        }
+
+        function renderTracker() {
+            renderDayTabs();
+            const container = document.getElementById('blocks-container');
+            if (!container) return;
+            const blocks = state.days[state.activeDay] || [];
+            let totalDone = 0;
+
+            if (blocks.length === 0) {
+                container.innerHTML = `
+                    <div class="card p-6 text-center space-y-2">
+                        <div class="text-2xl">📋</div>
+                        <div class="text-sm font-bold text-white">No hay bloques cargados</div>
+                        <p class="text-xs text-gray-400">Tocá <strong>"+ Bloque"</strong> arriba o andá a <strong>Inicio → Escriba su rutina aquí</strong> para cargar tus ejercicios.</p>
+                    </div>
+                `;
+                const cnt = document.getElementById('tracker-completed-count');
+                if (cnt) cnt.textContent = 0;
+                return;
+            }
+
+            container.innerHTML = blocks.map(blk => {
+                const blkDone = blk.exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.done).length, 0);
+                const blkTotal = blk.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
+                totalDone += blkDone;
+
+                return `
+                    <div class="card overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-[#1f252f] border-b border-[#2a313d] flex items-center justify-between">
+                            <button type="button" onclick="toggleBlockCollapse('${blk.id}')" class="flex items-center gap-2 text-left flex-1">
+                                <span class="text-xs text-gray-400">${blk.collapsed ? '▸' : '▾'}</span>
+                                <span class="text-xs font-extrabold text-white">${blk.name}</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0f1115] text-emerald-400">${blkDone}/${blkTotal}</span>
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="renameBlock('${blk.id}')" class="text-xs text-gray-400 hover:text-white px-1" title="Renombrar bloque">✎</button>
+                                <button type="button" onclick="deleteBlock('${blk.id}')" class="text-xs text-red-400 hover:text-red-300 px-1" title="Borrar bloque">🗑</button>
+                                <button type="button" onclick="addExerciseToBlock('${blk.id}')" class="text-xs font-bold text-sky-400 px-1.5">+ Ej.</button>
+                            </div>
+                        </div>
+
+                        <div class="${blk.collapsed ? 'hidden' : 'p-2.5 space-y-2.5'}">
+                            ${blk.exercises.length === 0 ? `<div class="text-xs text-gray-500 text-center py-3">Sin ejercicios. Tocá "+ Ej." para agregar.</div>` : ''}
+                            ${blk.exercises.map(ex => {
+                                const activeIdx = Math.min(ex.activeSet || 0, Math.max(0, ex.sets.length - 1));
+                                const s = ex.sets[activeIdx] || { reps: 10, weight: 0, time: 0, rir: 2, done: false };
+                                const isTime = ex.mode === 'time';
+
+                                return `
+                                    <div class="bg-[#0f1115] border border-[#2a313d] rounded-xl p-3 space-y-2.5">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="space-y-1">
+                                                <div class="flex items-center gap-1.5">
+                                                    <div class="text-sm font-bold text-white leading-tight">${ex.name}</div>
+                                                    <button type="button" onclick="renameExercise('${blk.id}','${ex.id}')" class="text-[11px] text-gray-500 hover:text-white" title="Renombrar">✎</button>
+                                                    <button type="button" onclick="deleteExercise('${blk.id}','${ex.id}')" class="text-[11px] text-red-400 hover:text-red-300" title="Borrar ejercicio">🗑</button>
+                                                </div>
+                                                <div class="text-[11px] text-gray-400">Obj: ${ex.targetSets}x${ex.targetReps}</div>
+                                                ${getProgressionBadge(ex)}
+                                            </div>
+                                            <!-- Selector horizontal de series -->
+                                            <div class="flex items-center gap-1 flex-wrap justify-end">
+                                                ${ex.sets.map((st, idx) => `
+                                                    <button type="button" onclick="selectActiveSet('${blk.id}','${ex.id}',${idx})" class="set-pill ${idx === activeIdx ? 'active' : ''} ${st.done ? 'done' : ''}">
+                                                        ${st.done ? '✓' : idx + 1}
+                                                    </button>
+                                                `).join('')}
+                                                <button type="button" onclick="addSetToExercise('${blk.id}','${ex.id}')" class="set-pill text-sky-400">+</button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Fila compacta única: REPS | PESO/TIEMPO unificado | HECHO -->
+                                        <div class="grid grid-cols-12 gap-2 items-end">
+                                            <div class="col-span-4">
+                                                <div class="text-[10px] font-bold text-gray-400 text-center mb-1 uppercase">Reps</div>
+                                                <div class="stepper-box">
+                                                    <button type="button" class="stepper-btn" onclick="adjustValue('${blk.id}','${ex.id}',${activeIdx},'reps',-1)">−</button>
+                                                    <input type="number" class="stepper-input" value="${s.reps}" onchange="setInputValue('${blk.id}','${ex.id}',${activeIdx},'reps',this.value)">
+                                                    <button type="button" class="stepper-btn" onclick="adjustValue('${blk.id}','${ex.id}',${activeIdx},'reps',1)">+</button>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-span-5">
+                                                <button type="button" onclick="toggleExerciseMode('${blk.id}','${ex.id}')" class="w-full text-[10px] font-bold text-sky-300 text-center mb-1 uppercase flex items-center justify-center gap-1">
+                                                    <span>${isTime ? 'Tiempo (s)' : 'Peso (kg)'}</span>
+                                                    <span class="text-[9px] text-gray-400">⇄</span>
+                                                </button>
+                                                <div class="stepper-box">
+                                                    <button type="button" class="stepper-btn" onclick="adjustValue('${blk.id}','${ex.id}',${activeIdx},'${isTime ? 'time' : 'weight'}',${isTime ? -(ex.stepSec || 5) : -(ex.stepKg || 2.5)})">−</button>
+                                                    <input type="number" step="0.5" class="stepper-input" value="${isTime ? s.time : s.weight}" onchange="setInputValue('${blk.id}','${ex.id}',${activeIdx},'${isTime ? 'time' : 'weight'}',this.value)">
+                                                    <button type="button" class="stepper-btn" onclick="adjustValue('${blk.id}','${ex.id}',${activeIdx},'${isTime ? 'time' : 'weight'}',${isTime ? (ex.stepSec || 5) : (ex.stepKg || 2.5)})">+</button>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-span-3">
+                                                <button type="button" onclick="toggleSetDone('${blk.id}','${ex.id}',${activeIdx})" class="w-full h-[38px] rounded-xl text-xs font-extrabold transition ${s.done ? 'bg-emerald-500 text-gray-950' : 'bg-[#1f252f] border border-[#2a313d] text-white hover:border-emerald-500'}">
+                                                    ${s.done ? '✓ Listo' : 'Hecho'}
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Mini fila RIR -->
+                                        <div class="flex items-center justify-between pt-0.5">
+                                            <span class="text-[10px] font-bold text-gray-500 uppercase">RIR (en reserva)</span>
+                                            <div class="flex gap-1.5">
+                                                ${[0, 1, 2, 3].map(r => `
+                                                    <button type="button" onclick="setRir('${blk.id}','${ex.id}',${activeIdx},${r})" class="rir-pill ${s.rir === r ? 'active' : ''}">${r === 3 ? '3+' : r}</button>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const cnt = document.getElementById('tracker-completed-count');
+            if (cnt) cnt.textContent = totalDone;
+        }
+
+        function saveCurrentWorkout() {
+            const blocks = state.days[state.activeDay] || [];
+            const exLogs = [];
+            blocks.forEach(blk => {
+                blk.exercises.forEach(ex => {
+                    const doneSets = ex.sets.filter(s => s.done);
+                    if (doneSets.length > 0) {
+                        exLogs.push({
+                            name: ex.name,
+                            mode: ex.mode,
+                            sets: doneSets.map(s => ({ reps: s.reps, weight: s.weight, time: s.time, rir: s.rir }))
+                        });
+                    }
+                });
+            });
+            if (exLogs.length === 0) {
+                showToast('Marcá al menos una serie como "Hecho"');
+                return;
+            }
+            state.history.push({
+                date: toDateInputValue(new Date()),
+                day: state.activeDay,
+                exercises: exLogs
+            });
+            saveState();
+            showToast('¡Entrenamiento guardado en el historial!');
+        }
+
+        // --- PROGRESO ---
+        function getAllExerciseNames() {
+            const names = new Set();
+            Object.values(state.days).forEach(blocks => {
+                blocks.forEach(b => b.exercises.forEach(e => names.add(e.name)));
+            });
+            state.history.forEach(h => h.exercises.forEach(e => names.add(e.name)));
+            return Array.from(names);
+        }
+
+        function initProgressView() {
+            const sel = document.getElementById('progress-exercise-select');
+            if (sel) {
+                const prev = sel.value;
+                const names = getAllExerciseNames();
+                if (names.length === 0) {
+                    sel.innerHTML = `<option value="">Sin ejercicios cargados</option>`;
+                } else {
+                    sel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
+                    if (prev && names.includes(prev)) sel.value = prev;
+                }
+            }
+            if (!progressFilter.from && !progressFilter.to) {
+                setProgressRange('30d');
+            } else {
+                renderProgressChart();
+            }
+        }
+
+        function setProgressRange(rangeKey) {
+            progressFilter.range = rangeKey;
+            ['7d', '30d', '365d', 'all'].forEach(k => {
+                const btn = document.getElementById(`range-${k}`);
+                if (btn) btn.classList.toggle('active', k === rangeKey);
+            });
+            const now = new Date();
+            let fromStr = '';
+            const toStr = toDateInputValue(now);
+
+            if (rangeKey === '7d') {
+                const d = new Date(now); d.setDate(d.getDate() - 7); fromStr = toDateInputValue(d);
+            } else if (rangeKey === '30d') {
+                const d = new Date(now); d.setDate(d.getDate() - 30); fromStr = toDateInputValue(d);
+            } else if (rangeKey === '365d') {
+                const d = new Date(now); d.setFullYear(d.getFullYear() - 1); fromStr = toDateInputValue(d);
+            } else {
+                fromStr = '';
+            }
+            progressFilter.from = fromStr;
+            progressFilter.to = toStr;
+            const fromEl = document.getElementById('progress-from');
+            const toEl = document.getElementById('progress-to');
+            if (fromEl) fromEl.value = fromStr;
+            if (toEl) toEl.value = toStr;
+            renderProgressChart();
+        }
+
+        function onCustomDateChange() {
+            const fromEl = document.getElementById('progress-from');
+            const toEl = document.getElementById('progress-to');
+            progressFilter.from = fromEl ? fromEl.value : '';
+            progressFilter.to = toEl ? toEl.value : '';
+            ['7d', '30d', '365d', 'all'].forEach(k => {
+                const btn = document.getElementById(`range-${k}`);
+                if (btn) btn.classList.remove('active');
+            });
+            renderProgressChart();
+        }
+
+        function setProgressMetric(metric) {
+            progressFilter.metric = metric;
+            const tabPrimary = document.getElementById('metric-tab-primary');
+            const tabVolume = document.getElementById('metric-tab-volume');
+            const tabBoth = document.getElementById('metric-tab-both');
+            if (tabPrimary) tabPrimary.classList.toggle('active', metric === 'primary');
+            if (tabVolume) tabVolume.classList.toggle('active', metric === 'volume');
+            if (tabBoth) tabBoth.classList.toggle('active', metric === 'both');
+            renderProgressChart();
+        }
+
+        function clearProgressHistory() {
+            state.history = [];
+            saveState();
+            renderProgressChart();
+            renderMcpPreview();
+            showToast('Historial de progreso borrado');
+        }
+
+        function renderProgressChart() {
+            const container = document.getElementById('chart-container');
+            const kpiEl = document.getElementById('kpi-container');
+            const badge = document.getElementById('progress-mode-badge');
+            const sel = document.getElementById('progress-exercise-select');
+            if (!container || !kpiEl) return;
+
+            const exName = sel ? sel.value : (getAllExerciseNames()[0] || '');
+            let isTimeMode = false;
+            const points = [];
+
+            const filtered = (state.history || []).filter(session => {
+                if (progressFilter.from && session.date < progressFilter.from) return false;
+                if (progressFilter.to && session.date > progressFilter.to) return false;
+                return true;
+            });
+
+            filtered.forEach(session => {
+                const exLog = (session.exercises || []).find(e => e.name === exName);
+                if (!exLog || !exLog.sets || exLog.sets.length === 0) return;
+                if (exLog.mode === 'time') isTimeMode = true;
+
+                let primary = 0;
+                let volume = 0;
+                let prText = '';
+
+                exLog.sets.forEach(st => {
+                    if (exLog.mode === 'time') {
+                        const t = Number(st.time) || 0;
+                        volume += t;
+                        if (t > primary) {
+                            primary = t;
+                            prText = `${t}s`;
+                        }
+                    } else {
+                        const w = Number(st.weight) || 0;
+                        const r = Number(st.reps) || 0;
+                        volume += w * r;
+                        const e1rm = Math.round(w * (1 + r / 30));
+                        if (e1rm > primary) {
+                            primary = e1rm;
+                            prText = `${w}kg×${r}`;
+                        }
+                    }
+                });
+
+                points.push({
+                    date: session.date,
+                    primary,
+                    volume,
+                    prText
+                });
+            });
+
+            if (badge) badge.textContent = isTimeMode ? 'Tiempo (seg)' : 'Peso / 1RM';
+
+            if (points.length === 0) {
+                kpiEl.innerHTML = '';
+                container.innerHTML = `<div class="text-xs text-gray-500 text-center">Sin datos para este ejercicio en el rango seleccionado.</div>`;
+                return;
+            }
+
+            const firstP = points[0];
+            const lastP = points[points.length - 1];
+            const deltaPct = firstP.primary > 0 ? (((lastP.primary - firstP.primary) / firstP.primary) * 100).toFixed(1) : '0.0';
+            const totalVolPeriod = points.reduce((a, b) => a + b.volume, 0);
+            const bestPR = points.reduce((best, p) => (p.primary > best.primary ? p : best), points[0]);
+
+            kpiEl.innerHTML = `
+                <div class="kpi-card">
+                    <div class="kpi-label">${isTimeMode ? 'Mejor Tiempo' : '1RM Estimado'}</div>
+                    <div class="kpi-value">${lastP.primary}${isTimeMode ? 's' : ' kg'}</div>
+                    <div class="kpi-sub ${parseFloat(deltaPct) >= 0 ? 'text-emerald-400' : 'text-red-400'}">${parseFloat(deltaPct) >= 0 ? '+' : ''}${deltaPct}% en período</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Mejor Serie (PR)</div>
+                    <div class="kpi-value">${bestPR.prText}</div>
+                    <div class="kpi-sub">Fecha: ${bestPR.date}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Volumen Total</div>
+                    <div class="kpi-value">${totalVolPeriod}${isTimeMode ? 's' : ' kg'}</div>
+                    <div class="kpi-sub">Prom: ${Math.round(totalVolPeriod / points.length)}/sesión</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Sesiones</div>
+                    <div class="kpi-value">${points.length}</div>
+                    <div class="kpi-sub">${firstP.date} → ${lastP.date}</div>
+                </div>
+            `;
+
+            const w = 320, h = 155, pad = 28;
+            const buildSeries = (key) => {
+                const vals = points.map(p => p[key]);
+                const minV = Math.min(...vals);
+                const maxV = Math.max(...vals);
+                const padV = (maxV - minV) === 0 ? Math.max(1, maxV * 0.1) : (maxV - minV) * 0.18;
+                const yMin = Math.max(0, minV - padV);
+                const yMax = maxV + padV;
+                const range = yMax - yMin || 1;
+                return points.map((p, i) => ({
+                    x: points.length === 1 ? w / 2 : pad + (i / (points.length - 1)) * (w - pad * 2),
+                    y: h - pad - ((p[key] - yMin) / range) * (h - pad * 2),
+                    date: p.date,
+                    val: p[key]
+                }));
+            };
+
+            if (progressFilter.metric === 'both') {
+                const primaryCoords = buildSeries('primary');
+                const volumeCoords = buildSeries('volume');
+                const primaryPoly = primaryCoords.map(c => `${c.x},${c.y}`).join(' ');
+                const volumePoly = volumeCoords.map(c => `${c.x},${c.y}`).join(' ');
+
+                container.innerHTML = `
+                    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:100%;">
+                        <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="#2a313d" stroke-width="1"/>
+                        <circle cx="${pad + 4}" cy="12" r="3.5" fill="#10b981"/>
+                        <text x="${pad + 12}" y="15" fill="#9ca3af" font-size="9" font-weight="700">${isTimeMode ? 'Mejor Tiempo' : '1RM Est.'}</text>
+                        <circle cx="${pad + 95}" cy="12" r="3.5" fill="#38bdf8"/>
+                        <text x="${pad + 103}" y="15" fill="#9ca3af" font-size="9" font-weight="700">Volumen Total</text>
+                        ${volumeCoords.length > 1 ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" points="${volumePoly}"/>` : ''}
+                        ${volumeCoords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#38bdf8" stroke="#0f1115" stroke-width="1.5"/>`).join('')}
+                        ${primaryCoords.length > 1 ? `<polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" points="${primaryPoly}"/>` : ''}
+                        ${primaryCoords.map(c => `
+                            <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#10b981" stroke="#0f1115" stroke-width="2"/>
+                            <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" fill="#6ee7b7" font-size="9" font-weight="700">${c.val}</text>
+                            <text x="${c.x}" y="${h - 10}" text-anchor="middle" fill="#9ca3af" font-size="9">${c.date}</text>
+                        `).join('')}
+                    </svg>
+                `;
+                return;
+            }
+
+            const metricKey = progressFilter.metric === 'volume' ? 'volume' : 'primary';
+            const coords = buildSeries(metricKey);
+            const poly = coords.map(c => `${c.x},${c.y}`).join(' ');
+            const strokeColor = progressFilter.metric === 'volume' ? '#38bdf8' : '#10b981';
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:100%;">
+                    <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="#2a313d" stroke-width="1"/>
+                    ${coords.length > 1 ? `<polyline fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" points="${poly}"/>` : ''}
+                    ${coords.map(c => `
+                        <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="${strokeColor}" stroke="#0f1115" stroke-width="2"/>
+                        <text x="${c.x}" y="${c.y - 10}" text-anchor="middle" fill="#f3f4f6" font-size="10" font-weight="700">${c.val}</text>
+                        <text x="${c.x}" y="${h - 10}" text-anchor="middle" fill="#9ca3af" font-size="9">${c.date}</text>
+                    `).join('')}
+                </svg>
+            `;
+        }
+
+        // --- IA / MCP EXPORT ---
+        function generateMarkdownSummary() {
+            let md = `# Resumen de Entrenamiento (Gym Tracker Pro)\n\n`;
+            md += `## Últimas Sesiones\n`;
+            state.history.slice(-5).forEach(s => {
+                md += `### ${s.date} (Día ${s.day})\n`;
+                s.exercises.forEach(e => {
+                    const setsTxt = e.sets.map(st => e.mode === 'time' ? `${st.time}s (RIR ${st.rir})` : `${st.weight}kg×${st.reps} (RIR ${st.rir})`).join(', ');
+                    md += `- **${e.name}:** ${setsTxt}\n`;
+                });
+                md += `\n`;
+            });
+            return md;
+        }
+
+        function renderMcpPreview() {
+            const pre = document.getElementById('mcp-preview');
+            if (pre) pre.textContent = generateMarkdownSummary();
+        }
+
+        function copyMarkdownContext() {
+            const text = generateMarkdownSummary();
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Contexto .md copiado al portapapeles');
+        }
+
+        function downloadMarkdown() {
+            const blob = new Blob([generateMarkdownSummary()], { type: 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `gym_resumen_${toDateInputValue(new Date())}.md`;
+            a.click();
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `gym_data_mcp_${toDateInputValue(new Date())}.json`;
+            a.click();
+            showToast('JSON exportado');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && parsed.days && parsed.history) {
+                        state = parsed;
+                        saveState();
+                        renderTracker();
+                        renderMcpPreview();
+                        showToast('Datos importados correctamente');
+                    } else {
+                        showToast('Formato JSON inválido');
+                    }
+                } catch (err) {
+                    showToast('Error al leer el archivo JSON');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Init
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('pwa-install-btn');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        async function triggerPwaInstall() {
+            if (!deferredInstallPrompt) {
+                showToast('Abrí el menú del navegador y tocá "Instalar aplicación"');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('pwa-install-btn');
+            if (btn) btn.classList.add('hidden');
+        }
+
+        window.onload = function() {
+            loadState();
+            switchView('home');
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Service Worker no registrado:', err);
+                });
+            }
+        };
+    </script>
+</body>
+</html>

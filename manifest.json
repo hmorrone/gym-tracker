@@ -1,0 +1,26 @@
+{
+"name": "Gym Tracker Pro",
+"short_name": "GymTracker",
+"description": "Tracker de gimnasio por bloques con sobrecarga progresiva, RIR y exportación IA/MCP.",
+"id": "./",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#0f1115",
+"theme_color": "#0f1115",
+"icons": [
+{
+"src": "./icon.svg",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any"
+},
+{
+"src": "./icon.svg",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
