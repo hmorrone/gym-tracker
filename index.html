@@ -1090,8 +1090,19 @@
                 day: state.activeDay,
                 exercises: exLogs
             });
+
+            // Destildar automáticamente las series y mantener pesos/reps como base para la próxima
+            blocks.forEach(blk => {
+                blk.exercises.forEach(ex => {
+                    ex.sets.forEach(s => { s.done = false; });
+                    ex.activeSet = 0;
+                });
+            });
+
+            stopRestTimer();
             saveState();
-            showToast('¡Entrenamiento guardado en el historial!');
+            renderTracker();
+            showToast('¡Entrenamiento guardado y series listas para la próxima!');
         }
 
         // --- PROGRESO ---
