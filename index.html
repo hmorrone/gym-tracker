@@ -907,7 +907,10 @@
 
         function getProgressionBadge(ex) {
             const doneSets = (ex.sets || []).filter(s => s.done);
-            if (doneSets.length === 0) return '';
+            // Si todavía no marcaste ninguna serie hoy, mostramos la ayuda guardada de la sesión anterior
+            if (doneSets.length === 0) {
+                return ex.lastBadge || '';
+            }
 
             const isTime = ex.mode === 'time';
             const rangeMatch = String(ex.targetReps || '').match(/(\d+)(?:\s*-\s*(\d+))?/);
@@ -1091,9 +1094,13 @@
                 exercises: exLogs
             });
 
-            // Destildar automáticamente las series y mantener pesos/reps como base para la próxima
+            // Guardar la ayuda de progresión de cada ejercicio terminado antes de destildar
             blocks.forEach(blk => {
                 blk.exercises.forEach(ex => {
+                    const hasDone = ex.sets.some(s => s.done);
+                    if (hasDone) {
+                        ex.lastBadge = getProgressionBadge(ex);
+                    }
                     ex.sets.forEach(s => { s.done = false; });
                     ex.activeSet = 0;
                 });
@@ -1102,7 +1109,7 @@
             stopRestTimer();
             saveState();
             renderTracker();
-            showToast('¡Entrenamiento guardado y series listas para la próxima!');
+            showToast('¡Entrenamiento guardado y ayuda conservada para la próxima!');
         }
 
         // --- PROGRESO ---
